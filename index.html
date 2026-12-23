@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Achadinhos Todo Dia 🛒 — Links dos produtos</title>
+<meta name="description" content="Achadinho novo todo dia. Clica no produto e vai direto pra Shopee.">
+<style>
+  :root{
+    --laranja:#F97316;
+    --laranja-escuro:#EA580C;
+    --marinho:#0B2239;
+    --marinho-claro:#12314F;
+    --fundo:#F6F8FA;
+    --card:#FFFFFF;
+    --texto:#1F2937;
+    --texto-suave:#6B7280;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--fundo);
+    color:var(--texto);
+  }
+  .wrap{max-width:480px;margin:0 auto;padding:0 14px 32px}
+
+  /* ---------- Topo ---------- */
+  header{
+    background:linear-gradient(160deg,var(--marinho) 0%,var(--marinho-claro) 100%);
+    color:#fff;text-align:center;
+    padding:28px 18px 24px;
+    border-radius:0 0 22px 22px;
+    margin:0 -14px 18px;
+  }
+  header img.foto{
+    width:92px;height:92px;border-radius:50%;object-fit:cover;
+    border:3px solid var(--laranja);
+    background:#fff;
+  }
+  header h1{font-size:24px;font-weight:800;margin-top:12px;letter-spacing:.2px}
+  header .arroba{color:var(--laranja);font-weight:700;font-size:15px;margin-top:2px}
+  header p.frase{font-size:14.5px;line-height:1.45;color:#D8E2EC;margin-top:10px}
+
+  /* ---------- Produtos ---------- */
+  .produto{
+    background:var(--card);
+    border-radius:16px;
+    padding:14px;
+    margin-bottom:14px;
+    box-shadow:0 1px 4px rgba(11,34,57,.08);
+    display:flex;gap:14px;align-items:center;
+  }
+  .produto img{
+    width:96px;height:96px;border-radius:12px;object-fit:cover;flex:0 0 auto;
+    background:#EEF2F5;
+  }
+  .produto .info{flex:1;min-width:0}
+  .produto .numero{
+    display:inline-block;
+    font-size:11px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+    color:var(--laranja-escuro);
+    background:#FFF3E8;
+    padding:3px 8px;border-radius:999px;
+    margin-bottom:6px;
+  }
+  .produto h2{font-size:16.5px;font-weight:700;line-height:1.3}
+  .produto .preco{
+    font-size:21px;font-weight:800;color:var(--marinho);
+    margin:5px 0 10px;
+  }
+  .produto .preco small{font-size:12px;font-weight:600;color:var(--texto-suave)}
+  a.botao{
+    display:block;text-align:center;
+    background:var(--laranja);color:#fff;
+    font-size:16px;font-weight:800;text-decoration:none;
+    padding:13px 10px;border-radius:12px;
+    box-shadow:0 3px 0 var(--laranja-escuro);
+  }
+  a.botao:active{transform:translateY(2px);box-shadow:0 1px 0 var(--laranja-escuro)}
+
+  footer{
+    text-align:center;color:var(--texto-suave);
+    font-size:12.5px;line-height:1.6;padding:8px 10px 0;
+  }
+  .vazio{text-align:center;color:var(--texto-suave);padding:30px 0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <img class="foto" src="foto-perfil.webp" alt="Foto de perfil do Achadinhos Todo Dia">
+    <h1>Achadinhos Todo Dia 🛒</h1>
+    <div class="arroba">@achadinhos__todo__dia</div>
+    <p class="frase">Achadinho novo todo dia — clica no produto e vai direto pra Shopee.</p>
+  </header>
+
+  <main id="lista"></main>
+
+  <footer>
+    Preços e estoque são os da Shopee no momento do clique e podem mudar.<br>
+    Comprando pelos links você não paga nada a mais — e ainda ajuda a página 🧡
+  </footer>
+
+</div>
+
+<script>
+/* =====================================================================
+   CONFIG — CONTAGEM DE CLIQUES (Supabase)
+   Preencher quando a tabela `cliques_hub` estiver pronta:
+     SUPABASE_URL : ex. "https://xxxxxxxx.supabase.co"
+     SUPABASE_KEY : chave pública (anon/publishable) do projeto
+     TABELA       : "cliques_hub"
+   Enquanto estiver vazio, os cliques NÃO são contados — mas os links
+   abrem normalmente. A contagem NUNCA trava o clique do usuário.
+   ===================================================================== */
+const CONFIG = {
+  SUPABASE_URL: "https://stcwxrnmskswgpukkxtf.supabase.co",
+  SUPABASE_KEY: "sb_publishable_EM45caJRdXT5WGCDIzHaoQ_BHtHWo0h",
+  TABELA: "cliques_hub"
+};
+
+/* =====================================================================
+   PRODUTOS — pra adicionar um produto novo, acrescente um item no
+   TOPO desta lista (o mais recente aparece primeiro). O campo
+   "numero" é o número oficial do produto (Produto 1, 2, 3...) e
+   não muda nunca.
+   ===================================================================== */
+const PRODUTOS = [
+  {
+    numero: 1,
+    nome: "Luzes de Armário LED com Sensor",
+    preco: "R$ 39,99",
+    foto: "https://mms.img.susercontent.com/br-11134207-7r98o-m16iyl80idtf4f",
+    link: "https://s.shopee.com.br/4fyn1fri2K"
+  }
+];
+
+/* ---------- Contagem de cliques (fire-and-forget, nunca bloqueia) ---------- */
+function registrarClique(numeroProduto) {
+  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return; // sem config: só abre o link
+  var url = CONFIG.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/" + CONFIG.TABELA;
+  var corpo = JSON.stringify({ produto: numeroProduto });
+  try {
+    // Caminho principal: fetch com keepalive (sobrevive à troca de aba/página)
+    fetch(url, {
+      method: "POST",
+      mode: "cors",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": CONFIG.SUPABASE_KEY,
+        "Authorization": "Bearer " + CONFIG.SUPABASE_KEY,
+        "Prefer": "return=minimal"
+      },
+      body: corpo
+    }).catch(function () { /* falhou? o usuário nem percebe */ });
+  } catch (e) {
+    // Reserva: sendBeacon (sem headers customizados)
+    try {
+      navigator.sendBeacon(url, new Blob([corpo], { type: "application/json" }));
+    } catch (e2) { /* silêncio total: o clique manda */ }
+  }
+}
+
+/* ---------- Montagem da lista ---------- */
+(function () {
+  var lista = document.getElementById("lista");
+  if (!PRODUTOS.length) {
+    lista.innerHTML = '<p class="vazio">Novos achadinhos chegando… 👀</p>';
+    return;
+  }
+  PRODUTOS.forEach(function (p) {
+    var card = document.createElement("article");
+    card.className = "produto";
+    card.innerHTML =
+      '<img src="' + p.foto + '" alt="' + p.nome + '" loading="lazy">' +
+      '<div class="info">' +
+        '<span class="numero">Produto ' + p.numero + '</span>' +
+        '<h2>' + p.nome + '</h2>' +
+        '<div class="preco">' + p.preco + ' <small>na Shopee</small></div>' +
+        '<a class="botao" href="' + p.link + '" target="_blank" rel="noopener" ' +
+           'aria-label="Ver ' + p.nome + ' na Shopee">VER NA SHOPEE →</a>' +
+      '</div>';
+    card.querySelector(".botao").addEventListener("click", function () {
+      registrarClique(p.numero); // registra e o link abre em nova aba, sem espera
+    });
+    lista.appendChild(card);
+  });
+})();
+</script>
+</body>
+</html>
