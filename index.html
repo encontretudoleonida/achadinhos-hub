@@ -106,25 +106,29 @@
 
 <script>
 /* =====================================================================
-   CONFIG — CONTAGEM DE CLIQUES (Supabase)
-   Preencher quando a tabela `cliques_hub` estiver pronta:
-     SUPABASE_URL : ex. "https://xxxxxxxx.supabase.co"
-     SUPABASE_KEY : chave pública (anon/publishable) do projeto
-     TABELA       : "cliques_hub"
-   Enquanto estiver vazio, os cliques NÃO são contados — mas os links
-   abrem normalmente. A contagem NUNCA trava o clique do usuário.
+   CONFIG — SUPABASE (projeto quiz-milhao)
+     SUPABASE_URL     : URL do projeto
+     SUPABASE_KEY     : chave pública (anon/publishable) do projeto
+     TABELA           : "cliques_hub"  — contagem de cliques (1 POST
+                        por clique; a contagem NUNCA trava o usuário)
+     TABELA_PRODUTOS  : "produtos_hub" — lista oficial de produtos
+                        (GET na abertura; falhou ou veio vazia, a
+                        página usa o array PRODUTOS embutido)
    ===================================================================== */
 const CONFIG = {
   SUPABASE_URL: "https://stcwxrnmskswgpukkxtf.supabase.co",
   SUPABASE_KEY: "sb_publishable_EM45caJRdXT5WGCDIzHaoQ_BHtHWo0h",
-  TABELA: "cliques_hub"
+  TABELA: "cliques_hub",
+  TABELA_PRODUTOS: "produtos_hub"
 };
 
 /* =====================================================================
-   PRODUTOS — pra adicionar um produto novo, acrescente um item no
-   TOPO desta lista (o mais recente aparece primeiro). O campo
-   "numero" é o número oficial do produto (Produto 1, 2, 3...) e
-   não muda nunca.
+   PRODUTOS — FALLBACK embutido. A lista oficial agora vive na tabela
+   `produtos_hub` do Supabase: produto novo = inserir 1 linha lá e a
+   página atualiza sozinha, sem republicar. Este array só é exibido
+   se a leitura do Supabase falhar ou vier vazia — a página nunca
+   fica vazia. O campo "numero" é o número oficial do produto
+   (Produto 1, 2, 3...) e não muda nunca.
    ===================================================================== */
 const PRODUTOS = [
   {
@@ -164,29 +168,68 @@ function registrarClique(numeroProduto) {
 }
 
 /* ---------- Montagem da lista ---------- */
-(function () {
+function esc(valor) {
+  return String(valor == null ? "" : valor)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function renderizarProdutos(produtos) {
   var lista = document.getElementById("lista");
-  if (!PRODUTOS.length) {
+  lista.innerHTML = "";
+  if (!produtos.length) {
     lista.innerHTML = '<p class="vazio">Novos achadinhos chegando… 👀</p>';
     return;
   }
-  PRODUTOS.forEach(function (p) {
+  produtos.forEach(function (p) {
     var card = document.createElement("article");
     card.className = "produto";
     card.innerHTML =
-      '<img src="' + p.foto + '" alt="' + p.nome + '" loading="lazy">' +
+      '<img src="' + esc(p.foto) + '" alt="' + esc(p.nome) + '" loading="lazy">' +
       '<div class="info">' +
-        '<span class="numero">Produto ' + p.numero + '</span>' +
-        '<h2>' + p.nome + '</h2>' +
-        '<div class="preco">' + p.preco + ' <small>na Shopee</small></div>' +
-        '<a class="botao" href="' + p.link + '" target="_blank" rel="noopener" ' +
-           'aria-label="Ver ' + p.nome + ' na Shopee">VER NA SHOPEE →</a>' +
+        '<span class="numero">Produto ' + esc(p.numero) + '</span>' +
+        '<h2>' + esc(p.nome) + '</h2>' +
+        '<div class="preco">' + esc(p.preco) + ' <small>na Shopee</small></div>' +
+        '<a class="botao" href="' + esc(p.link) + '" target="_blank" rel="noopener" ' +
+           'aria-label="Ver ' + esc(p.nome) + ' na Shopee">VER NA SHOPEE →</a>' +
       '</div>';
     card.querySelector(".botao").addEventListener("click", function () {
       registrarClique(p.numero); // registra e o link abre em nova aba, sem espera
     });
     lista.appendChild(card);
   });
+}
+
+/* ---------- Lista oficial: tabela `produtos_hub` no Supabase ----------
+   A página já nasce mostrando o FALLBACK embutido (PRODUTOS) e, se a
+   leitura do Supabase responder com produtos válidos, troca a lista
+   pela oficial (ordenada do maior número pro menor = mais recente
+   primeiro). Se a leitura falhar, vier vazia ou trouxer item
+   malformado, o fallback fica — a página nunca quebra nem esvazia. */
+(function () {
+  renderizarProdutos(PRODUTOS); // fallback imediato
+  if (!CONFIG.SUPABASE_URL || !CONFIG.SUPABASE_KEY) return;
+  var url = CONFIG.SUPABASE_URL.replace(/\/$/, "") +
+    "/rest/v1/" + CONFIG.TABELA_PRODUTOS + "?select=*&order=numero.desc";
+  fetch(url, {
+    method: "GET",
+    mode: "cors",
+    headers: {
+      "apikey": CONFIG.SUPABASE_KEY,
+      "Authorization": "Bearer " + CONFIG.SUPABASE_KEY
+    }
+  }).then(function (resp) {
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    return resp.json();
+  }).then(function (dados) {
+    if (!Array.isArray(dados)) return;
+    var validos = dados.filter(function (p) {
+      return p && p.numero != null && p.nome && p.preco && p.foto && p.link;
+    });
+    if (validos.length) renderizarProdutos(validos);
+  }).catch(function () { /* sem rede/tabela: o fallback continua na tela */ });
 })();
 </script>
 </body>
